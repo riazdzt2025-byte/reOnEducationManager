@@ -1,0 +1,1 @@
+import {getData} from "@/lib/store";import PromotionClient from "@/components/promotion/PromotionClient";export const dynamic="force-dynamic";export default function PromotionPage(){const d=getData();return <PromotionClient classes={d.classes} students={d.students}/>;}

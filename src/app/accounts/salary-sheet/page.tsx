@@ -1,0 +1,10 @@
+import { getData } from "@/lib/store";
+import { formatBnMoney, toBn } from "@/lib/format";
+import { Badge } from "@/components/ui";
+
+export const dynamic="force-dynamic";
+export default function SalarySheetPage(){const d=getData();const rows=d.salaries.filter(s=>s.month==="2026-11");return <div className="space-y-4">
+<div className="card flex flex-wrap items-end gap-2 p-3"><div><label className="label">মাস</label><input type="month" className="input" defaultValue="2026-11"/></div><div><label className="label">কর্মী</label><select className="input"><option>সব কর্মী</option>{d.staff.map(s=><option key={s.id}>{s.name}</option>)}</select></div><button className="btn-primary">🔍 খুঁজুন</button><div className="flex-1"/><button className="btn-ghost" onClick={()=>window.print()}>📄 PDF</button><button className="btn-primary">💵 পেমেন্ট করুন</button></div>
+<div className="card overflow-x-auto"><table className="w-full min-w-[900px] text-right"><thead className="bg-gray-50"><tr>{["কর্মী আইডি","নাম","বেসিক","বাড়ি ভাড়া","চিকিৎসা","যাতায়াত","মোট","কর্তন","নিট বেতন","অবস্থা"].map(x=><th key={x} className="th">{x}</th>)}</tr></thead><tbody className="divide-y divide-gray-50">{rows.map(r=>{const s=d.staff.find(x=>x.id===r.staffId)!;return <tr key={r.id}><td className="td">{s.employeeId}</td><td className="td font-semibold">{s.name}</td><td className="td">{formatBnMoney(r.basic)}</td><td className="td">{formatBnMoney(r.houseRent)}</td><td className="td">{formatBnMoney(r.medical)}</td><td className="td">{formatBnMoney(r.transport)}</td><td className="td">{formatBnMoney(r.gross)}</td><td className="td text-red-500">{formatBnMoney(r.deduction)}</td><td className="td font-bold text-emerald-600">{formatBnMoney(r.net)}</td><td className="td"><Badge color={r.paid?"green":"amber"}>{r.paid?"পরিশোধিত":"অপেক্ষমাণ"}</Badge></td></tr>})}</tbody></table></div>
+<p className="text-sm text-gray-500">মোট কর্মী: {toBn(rows.length)} • সর্বমোট নিট: {formatBnMoney(rows.reduce((s,r)=>s+r.net,0))}</p>
+</div>;}

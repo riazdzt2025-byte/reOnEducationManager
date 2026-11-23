@@ -1,0 +1,79 @@
+"use server";
+
+import { logActivity, mutate, nextId } from "@/lib/store";
+import type { Student } from "@/lib/types";
+import { revalidatePath } from "next/cache";
+
+export async function createStudent(input: Partial<Student>) {
+  if (!input.name || !input.classId) throw new Error("নাম ও শ্রেণি আবশ্যক");
+
+  const created = mutate((d) => {
+    const seq = d.students.length + 1;
+    const cls = d.classes.find((c) => c.id === input.classId);
+    const student: Student = {
+      id: nextId("st"),
+      admissionNo: `ADM-${String(seq).padStart(4, "0")}`,
+      admissionDate: input.admissionDate || new Date().toISOString().slice(0, 10),
+      roll: input.roll || String(seq),
+      classId: input.classId!,
+      section: input.section || cls?.sections[0] || "ক",
+      name: input.name!,
+      gender: input.gender || "male",
+      dob: input.dob || "",
+      bloodGroup: input.bloodGroup,
+      religion: input.religion || "ইসলাম",
+      nationality: input.nationality || "বাংলাদেশি",
+      phone: input.phone,
+      email: input.email,
+      address: input.address,
+      fatherName: input.fatherName || "",
+      fatherPhone: input.fatherPhone,
+      motherName: input.motherName,
+      motherPhone: input.motherPhone,
+      guardianName: input.guardianName,
+      guardianRelation: input.guardianRelation,
+      guardianPhone: input.guardianPhone,
+      previousSchool: input.previousSchool,
+      birthRegNo: input.birthRegNo,
+      monthlyFee: input.monthlyFee ?? cls?.monthlyFee ?? 0,
+      transportFee: input.transportFee || 0,
+      hostelFee: input.hostelFee || 0,
+      status: "active",
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    d.students.unshift(student);
+  });
+  logActivity("Demo Admin", `নতুন শিক্ষার্থী ${input.name} ভর্তি করেছেন`);
+  revalidatePath("/");
+  revalidatePath("/students");
+  return created;
+}
+
+export async function updateStudent(id: string, patch: Partial<Student>) {
+  mutate((d) => {
+    const i = d.students.findIndex((s) => s.id === id);
+    if (i >= 0) d.students[i] = { ...d.students[i], ...patch };
+  });
+  logActivity("Demo Admin", `শিক্ষার্থীর তথ্য হালনাগাদ করেছেন (#${id})`);
+  revalidatePath("/students");
+}
+
+export async function setStudentStatus(id: string, status: "active" | "inactive") {
+  mutate((d) => {
+    const s = d.students.find((x) => x.id === id);
+    if (s) s.status = status;
+  });
+  logActivity(
+    "Demo Admin",
+    `শিক্ষার্থী #${id} কে ${status === "active" ? "সক্রিয়" : "নিষ্ক্রিয়"} করেছেন`
+  );
+  revalidatePath("/students");
+}
+
+export async function deleteStudent(id: string) {
+  mutate((d) => {
+    d.students = d.students.filter((s) => s.id !== id);
+  });
+  logActivity("Demo Admin", `শিক্ষার্থী #${id} মুছে ফেলেছেন`);
+  revalidatePath("/students");
+}

@@ -1,0 +1,36 @@
+{
+  "name": "reoneducationmanager",
+  "version": "1.0.0",
+  "description": "",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "next dev -H 0.0.0.0",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/riazdzt2025-byte/reOnEducationManager.git"
+  },
+  "bugs": {
+    "url": "https://github.com/riazdzt2025-byte/reOnEducationManager/issues"
+  },
+  "homepage": "https://github.com/riazdzt2025-byte/reOnEducationManager#readme",
+  "dependencies": {
+    "next": "^15.5.29",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.7.0",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.7.3"
+  },
+  "private": true
+}
