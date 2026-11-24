@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Modal, Section, StatCard } from "@/components/ui";
+import ManageRecordButton, { DeleteRecordButton } from "@/components/ManageRecordButton";
 import { formatBnDate, formatBnMoney, toBn } from "@/lib/format";
 import type { ClassRoom, FeeHead, FeePayment, Student } from "@/lib/types";
 
@@ -37,6 +38,12 @@ export default function FeesClient({
   }), [active, classId, query]);
   const collected = monthPayments.reduce((sum, p) => sum + p.amount, 0);
   const dueCount = filtered.filter((s) => !paidIds.has(s.id)).length;
+  const feeHeadFields = [
+    { key: "name", label: "ফি-এর নাম", required: true },
+    { key: "amount", label: "পরিমাণ (৳)", type: "number" as const },
+    { key: "frequency", label: "মেয়াদ", type: "select" as const, options: [{ value: "monthly", label: "মাসিক" }, { value: "one-time", label: "এককালীন" }, { value: "quarterly", label: "ত্রৈমাসিক" }, { value: "yearly", label: "বার্ষিক" }] },
+    { key: "classId", label: "শ্রেণি", type: "select" as const, options: [{ value: "", label: "সকল শ্রেণি" }, ...classes.map((c) => ({ value: c.id, label: c.name }))] },
+  ];
 
   function openPay(s: Student) {
     setPaying(s);
@@ -96,8 +103,8 @@ export default function FeesClient({
         </div>
       </Section>
 
-      <Section title="ফি কাঠামো" extra={<button className="btn-primary !py-1.5 text-xs">＋ ফি ধরন</button>}>
-        <div id="fee-heads" className="overflow-x-auto"><table className="w-full min-w-[600px] text-right"><thead className="bg-gray-50"><tr><th className="th">ফি ধরন</th><th className="th">পরিমাণ (৳)</th><th className="th">মেয়াদ</th><th className="th">শ্রেণি</th><th className="th">কাজ</th></tr></thead><tbody className="divide-y divide-gray-50">{feeHeads.map((h) => <tr key={h.id}><td className="td font-medium">{h.name}</td><td className="td">{h.amount ? formatBnMoney(h.amount) : "শ্রেণিভেদে"}</td><td className="td">{h.frequency === "monthly" ? "মাসিক" : h.frequency === "one-time" ? "এককালীন" : h.frequency === "quarterly" ? "ত্রৈমাসিক" : "বার্ষিক"}</td><td className="td">{h.classId ? classes.find((c) => c.id === h.classId)?.name : "সকল শ্রেণি"}</td><td className="td"><button className="rounded p-1.5 hover:bg-gray-100">✏️</button></td></tr>)}</tbody></table></div>
+      <Section title="ফি কাঠামো" extra={<ManageRecordButton resource="feeHeads" fields={feeHeadFields} title="ফি ধরন যোগ" label="＋ ফি ধরন" buttonClass="btn-primary !py-1.5 text-xs" />}>
+        <div id="fee-heads" className="overflow-x-auto"><table className="w-full min-w-[600px] text-right"><thead className="bg-gray-50"><tr><th className="th">ফি ধরন</th><th className="th">পরিমাণ (৳)</th><th className="th">মেয়াদ</th><th className="th">শ্রেণি</th><th className="th">কাজ</th></tr></thead><tbody className="divide-y divide-gray-50">{feeHeads.map((h) => <tr key={h.id}><td className="td font-medium">{h.name}</td><td className="td">{h.amount ? formatBnMoney(h.amount) : "শ্রেণিভেদে"}</td><td className="td">{h.frequency === "monthly" ? "মাসিক" : h.frequency === "one-time" ? "এককালীন" : h.frequency === "quarterly" ? "ত্রৈমাসিক" : "বার্ষিক"}</td><td className="td">{h.classId ? classes.find((c) => c.id === h.classId)?.name : "সকল শ্রেণি"}</td><td className="td"><div className="flex gap-1"><ManageRecordButton resource="feeHeads" id={h.id} fields={feeHeadFields} title="ফি ধরন সম্পাদনা" label="✏️" buttonClass="rounded p-1.5 hover:bg-gray-100" initial={{ name: h.name, amount: h.amount, frequency: h.frequency, classId: h.classId ?? "" }} /><DeleteRecordButton resource="feeHeads" id={h.id} /></div></td></tr>)}</tbody></table></div>
       </Section>
 
       <Section title="সাম্প্রতিক লেনদেন" extra={<span id="transactions" className="text-xs text-gray-400">{toBn(payments.length)} রেকর্ড</span>}>

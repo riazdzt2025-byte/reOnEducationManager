@@ -6,6 +6,7 @@ const editable: Record<string, string[]> = {
   classes: ["name", "numericName", "sections", "teacherId", "room", "monthlyFee"],
   subjects: ["name", "nameBn", "code", "fullMarks", "passMarks", "classIds", "teacherId"],
   staff: ["employeeId", "name", "nameBn", "role", "designation", "department", "phone", "email", "nid", "joinDate", "salary", "status", "qualification", "address", "dob", "bloodGroup"],
+  feeHeads: ["name", "amount", "classId", "frequency"],
   income: ["date", "category", "title", "amount", "method", "note"],
   expenses: ["date", "category", "title", "amount", "method", "note"],
   exams: ["name", "classId", "startDate", "endDate", "status"],
@@ -41,6 +42,7 @@ function clean(resource: string, input: Record<string, unknown>) {
     }
     const allowedValues: Record<string, string[]> = {
       "staff.role": ["teacher", "staff", "admin"], "staff.status": ["active", "inactive"],
+      "feeHeads.frequency": ["monthly", "one-time", "quarterly", "yearly"],
       "income.method": ["cash", "bkash", "nagad", "rocket", "bank"], "expenses.method": ["cash", "bkash", "nagad", "rocket", "bank"],
       "exams.status": ["draft", "ongoing", "completed"], "questions.type": ["mcq", "short", "essay", "truefalse"],
       "rooms.type": ["single", "double", "shared"], "lessonPlans.status": ["draft", "pending", "approved"],
@@ -73,6 +75,10 @@ function createItem(data: AppData, resource: string, input: Record<string, unkno
     case "staff":
       if (!fields.name) throw new Error("কর্মীর নাম আবশ্যক");
       item = { id, employeeId: fields.employeeId || `EMP-${String(data.staff.length + 1).padStart(3, "0")}`, name: fields.name, role: fields.role || "teacher", designation: fields.designation || "সহকারী শিক্ষক", department: fields.department || "", phone: fields.phone || "", joinDate: fields.joinDate || new Date().toISOString().slice(0, 10), salary: fields.salary || 0, status: fields.status || "active", ...fields } as unknown as Record<string, unknown>;
+      break;
+    case "feeHeads":
+      if (!fields.name) throw new Error("ফি-এর নাম আবশ্যক");
+      item = { id, name: fields.name, amount: Number(fields.amount) || 0, classId: fields.classId || undefined, frequency: fields.frequency || "monthly" } as unknown as Record<string, unknown>;
       break;
     case "income":
     case "expenses":
@@ -283,6 +289,7 @@ export async function POST(req: Request) {
         rooms: d.allocations.some((x) => x.roomId === id),
         vehicles: d.routes.some((x) => x.vehicleId === id),
         exams: d.marks.some((x) => x.examId === id),
+        feeHeads: d.feePayments.some((x) => x.feeHeadId === id),
       };
       if (dependencies[resource]) throw new Error("এই তথ্যটি অন্য রেকর্ডে ব্যবহৃত হচ্ছে, তাই আগে সংশ্লিষ্ট রেকর্ড হালনাগাদ করুন");
       mutate((d) => {
