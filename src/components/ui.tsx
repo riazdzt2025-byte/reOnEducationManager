@@ -13,7 +13,7 @@ export function StatCard({
   value: string;
   sub?: string;
   accent?: "brand" | "emerald" | "amber" | "red" | "sky";
-  icon?: string;
+  icon?: ReactNode;
 }) {
   const accents: Record<string, string> = {
     brand: "bg-brand-50 text-brand-600",
@@ -163,6 +163,50 @@ export function BarChart({
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Smooth responsive SVG area chart matching the dashboard reference. */
+export function AreaChart({
+  data,
+  height = 220,
+  color = "#0f9b8e",
+}: {
+  data: { label: string; value: number }[];
+  height?: number;
+  color?: string;
+}) {
+  const width = 720;
+  const pad = { top: 16, right: 16, bottom: 30, left: 42 };
+  const innerW = width - pad.left - pad.right;
+  const innerH = height - pad.top - pad.bottom;
+  const max = Math.max(...data.map((d) => d.value), 1) * 1.15;
+  const points = data.map((d, i) => ({
+    x: pad.left + (data.length <= 1 ? innerW / 2 : (i / (data.length - 1)) * innerW),
+    y: pad.top + innerH - (d.value / max) * innerH,
+    ...d,
+  }));
+  const line = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ");
+  const area = `${line} L${pad.left + innerW},${pad.top + innerH} L${pad.left},${pad.top + innerH} Z`;
+  return (
+    <div className="w-full overflow-hidden">
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label="সময়ের সঙ্গে পরিবর্তনের চার্ট">
+        <defs>
+          <linearGradient id="dashboard-area-fill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity="0.2" />
+            <stop offset="100%" stopColor={color} stopOpacity="0.015" />
+          </linearGradient>
+        </defs>
+        {[0, 1, 2, 3].map((i) => {
+          const y = pad.top + (innerH * i) / 3;
+          return <line key={i} x1={pad.left} x2={pad.left + innerW} y1={y} y2={y} stroke="#ececf3" strokeDasharray="4 5" />;
+        })}
+        <path d={area} fill="url(#dashboard-area-fill)" />
+        <path d={line} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        {points.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4" fill="white" stroke={color} strokeWidth="2.5" />)}
+        {points.map((p, i) => <text key={`label-${i}`} x={p.x} y={height - 7} textAnchor="middle" fontSize="11" fill="#8b8b99">{p.label}</text>)}
+      </svg>
     </div>
   );
 }

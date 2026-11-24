@@ -1,62 +1,57 @@
+@import "@fontsource/hind-siliguri/400.css";
+@import "@fontsource/hind-siliguri/500.css";
+@import "@fontsource/hind-siliguri/600.css";
+@import "@fontsource/hind-siliguri/700.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
   color-scheme: light;
+  --app-bg: #f4f4fa;
+  --app-ink: #252532;
+  --app-purple: #7139e7;
+  --app-teal: #149c8e;
 }
 
 html,
 body {
-  background: #f3f4f6;
+  min-height: 100%;
+  background: var(--app-bg);
 }
 
-body {
-  font-family: "Hind Siliguri", "Noto Sans Bengali", "SolaimanLipi", system-ui,
-    -apple-system, "Segoe UI", sans-serif;
-}
-
-/* thin scrollbars for data tables / sidebar */
-.scroll-thin::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.scroll-thin::-webkit-scrollbar-thumb {
-  background: #d1d5db;
-  border-radius: 3px;
-}
-
-/* form controls reset to match reference UI */
+body,
 input,
 select,
 textarea,
 button {
-  font-family: inherit;
+  font-family: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
 }
 
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+
 @layer components {
-  .btn-primary {
-    @apply inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50;
-  }
-  .btn-ghost {
-    @apply inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50;
-  }
-  .btn-danger {
-    @apply inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50;
-  }
-  .input {
-    @apply w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100;
-  }
-  .label {
-    @apply mb-1 block text-sm font-medium text-gray-600;
-  }
-  .card {
-    @apply rounded-xl border border-gray-100 bg-white shadow-sm;
-  }
-  .th {
-    @apply whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-500;
-  }
-  .td {
-    @apply whitespace-nowrap px-3 py-2.5 text-sm text-gray-700;
-  }
+  .btn-primary { @apply inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50; }
+  .btn-danger { @apply inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50; }
+  .input { @apply w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100; }
+  .label { @apply mb-1 block text-sm font-medium text-gray-600; }
+  .card { @apply rounded-xl border border-[#ecebf2] bg-white shadow-[0_2px_10px_rgba(30,27,75,.035)]; }
+  .th { @apply whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-500; }
+  .td { @apply whitespace-nowrap px-3 py-2.5 text-sm text-gray-700; }
+}
+
+@media print {
+  aside, header, .no-print { display: none !important; }
+  body, main { background: white !important; }
 }
