@@ -31,6 +31,7 @@ export interface Student {
   photoUrl?: string;
   monthlyFee: number;
   transportFee?: number;
+  transportRouteId?: string;
   hostelFee?: number;
   status: StudentStatus;
   createdAt: string;
@@ -246,6 +247,36 @@ export interface RoutineSlot {
   room?: string;
 }
 
+export interface DisciplineRecord {
+  id: string;
+  studentId: string;
+  date: string;
+  type: string;
+  description: string;
+  action: string;
+}
+
+export interface LessonPlanRecord {
+  id: string;
+  teacherId: string;
+  subjectId: string;
+  classId: string;
+  date: string;
+  topic: string;
+  status: "draft" | "pending" | "approved";
+  note?: string;
+}
+
+export interface HostelPayment {
+  id: string;
+  allocationId: string;
+  studentId: string;
+  date: string;
+  month: string;
+  amount: number;
+  method: FeePayment["method"];
+}
+
 export interface ActivityLog {
   id: string;
   at: string;
@@ -292,5 +323,8 @@ export interface AppData {
   rooms: HostelRoom[];
   allocations: HostelAllocation[];
   routine: RoutineSlot[];
+  lessonPlans: LessonPlanRecord[];
+  hostelPayments: HostelPayment[];
+  discipline: DisciplineRecord[];
   activities: ActivityLog[];
 }

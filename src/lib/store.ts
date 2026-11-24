@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import type { AppData } from "./types";
 import { makeSeedData } from "./seed";
@@ -80,7 +81,8 @@ export async function ensureDatabaseReady(): Promise<void> {
       }>;
       if (rows.length > 0) {
         const payload = rows[0].payload as AppData | string;
-        globals.__eduStore = typeof payload === "string" ? JSON.parse(payload) as AppData : payload;
+        const saved = typeof payload === "string" ? JSON.parse(payload) as Partial<AppData> : payload as Partial<AppData>;
+        globals.__eduStore = { ...makeSeedData(), ...saved, discipline: saved.discipline ?? [] };
         globals.__eduDbStatus = {
           configured: true,
           connected: true,
@@ -197,10 +199,8 @@ export function resetData(): AppData {
   return globals.__eduStore;
 }
 
-let idCounter = 100000;
 export function nextId(prefix: string): string {
-  idCounter += 1;
-  return `${prefix}-${idCounter}`;
+  return `${prefix}-${randomUUID()}`;
 }
 
 export function logActivity(user: string, action: string): void {

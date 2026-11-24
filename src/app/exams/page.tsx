@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getData } from "@/lib/store";
 import { formatBnDate, toBn } from "@/lib/format";
 import { Badge } from "@/components/ui";
+import ManageRecordButton from "@/components/ManageRecordButton";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export default function ExamsPage() {
         <input className="input max-w-xs flex-1" placeholder="পরীক্ষার নাম খুঁজুন…" />
         <select className="input max-w-[180px]"><option>সব শ্রেণি</option>{d.classes.map((c) => <option key={c.id}>{c.name}</option>)}</select>
         <button className="btn-primary">🔍 খুঁজুন</button><div className="flex-1" />
-        <button className="btn-primary">＋ নতুন পরীক্ষা</button>
+        <ManageRecordButton resource="exams" fields={[{ key: "name", label: "পরীক্ষার নাম", required: true }, { key: "classId", label: "শ্রেণি", type: "select", required: true, options: d.classes.map((c) => ({ value: c.id, label: c.name })) }, { key: "startDate", label: "শুরুর তারিখ", type: "date" }, { key: "endDate", label: "শেষ তারিখ", type: "date" }, { key: "status", label: "অবস্থা", type: "select", options: [{ value: "draft", label: "খসড়া" }, { value: "ongoing", label: "চলমান" }, { value: "completed", label: "সম্পন্ন" }] }]} title="নতুন পরীক্ষা" label="＋ নতুন পরীক্ষা" />
       </div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {d.exams.map((e) => {

@@ -1,6 +1,14 @@
 import { getData } from "@/lib/store";
 import { toBn } from "@/lib/format";
 import { Badge } from "@/components/ui";
+import ManageRecordButton, { DeleteRecordButton } from "@/components/ManageRecordButton";
+
+const subjectFields = [
+  { key: "name", label: "বিষয়ের নাম", required: true }, { key: "nameBn", label: "বাংলা নাম" },
+  { key: "code", label: "বিষয় কোড" }, { key: "fullMarks", label: "পূর্ণমান", type: "number" as const },
+  { key: "passMarks", label: "পাসমান", type: "number" as const },
+  { key: "classIds", label: "শ্রেণির ID (কমা দিয়ে)", placeholder: "ফাঁকা রাখলে সব শ্রেণি" },
+];
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +27,7 @@ export default function SubjectsPage() {
         </select>
         <button className="btn-primary">🔍 খুঁজুন</button>
         <div className="flex-1" />
-        <button className="btn-primary">＋ নতুন বিষয়</button>
+        <ManageRecordButton resource="subjects" fields={subjectFields} title="নতুন বিষয়" label="＋ নতুন বিষয়" />
       </div>
 
       <p className="text-sm text-gray-500">বিষয় সমূহ — {toBn(d.subjects.length)} টি</p>
@@ -54,8 +62,8 @@ export default function SubjectsPage() {
                   <td className="td text-gray-500">{toBn(s.classIds.length)} টি</td>
                   <td className="td">
                     <div className="flex gap-1">
-                      <button className="rounded p-1.5 hover:bg-gray-100" title="সম্পাদনা">✏️</button>
-                      <button className="rounded p-1.5 text-red-500 hover:bg-red-50" title="মুছুন">🗑</button>
+                      <ManageRecordButton resource="subjects" id={s.id} fields={subjectFields} title="বিষয় সম্পাদনা" label="✏️" buttonClass="rounded p-1.5 hover:bg-gray-100" initial={{ name: s.name, nameBn: s.nameBn ?? "", code: s.code ?? "", fullMarks: s.fullMarks, passMarks: s.passMarks, classIds: s.classIds.join(", ") }} />
+                      <DeleteRecordButton resource="subjects" id={s.id} />
                     </div>
                   </td>
                 </tr>

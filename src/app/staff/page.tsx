@@ -2,6 +2,16 @@ import { getData } from "@/lib/store";
 import { formatBnDate, formatBnMoney, toBn } from "@/lib/format";
 import { Badge } from "@/components/ui";
 import Link from "next/link";
+import ManageRecordButton, { DeleteRecordButton } from "@/components/ManageRecordButton";
+
+const staffFields = [
+  { key: "name", label: "নাম", required: true }, { key: "nameBn", label: "বাংলা নাম" },
+  { key: "role", label: "ধরন", type: "select" as const, options: [{ value: "teacher", label: "শিক্ষক" }, { value: "staff", label: "কর্মচারী" }, { value: "admin", label: "প্রশাসক" }] },
+  { key: "designation", label: "পদবি" }, { key: "department", label: "বিভাগ" }, { key: "phone", label: "ফোন" },
+  { key: "email", label: "ইমেইল" }, { key: "joinDate", label: "যোগদানের তারিখ", type: "date" as const },
+  { key: "salary", label: "মাসিক বেতন", type: "number" as const },
+  { key: "status", label: "অবস্থা", type: "select" as const, options: [{ value: "active", label: "সক্রিয়" }, { value: "inactive", label: "নিষ্ক্রিয়" }] },
+];
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +61,7 @@ export default function StaffPage() {
         <div className="flex-1" />
         <button className="btn-ghost">⬇ Excel</button>
         <button className="btn-ghost">📄 PDF</button>
-        <button className="btn-primary">＋ নতুন কর্মী</button>
+        <ManageRecordButton resource="staff" fields={staffFields} title="নতুন কর্মী" label="＋ নতুন কর্মী" />
       </div>
 
       <p className="text-sm text-gray-500">কর্মী ও শিক্ষক — {toBn(d.staff.length)} জন</p>
@@ -92,8 +102,8 @@ export default function StaffPage() {
                 <td className="td">
                   <div className="flex gap-1">
                     <button className="rounded p-1.5 hover:bg-gray-100" title="দেখুন">👁</button>
-                    <button className="rounded p-1.5 hover:bg-gray-100" title="সম্পাদনা">✏️</button>
-                    <button className="rounded p-1.5 text-red-500 hover:bg-red-50" title="মুছুন">🗑</button>
+                    <ManageRecordButton resource="staff" id={s.id} fields={staffFields} title="কর্মী সম্পাদনা" label="✏️" buttonClass="rounded p-1.5 hover:bg-gray-100" initial={{ name: s.name, nameBn: s.nameBn ?? "", role: s.role, designation: s.designation, department: s.department ?? "", phone: s.phone, email: s.email ?? "", joinDate: s.joinDate, salary: s.salary, status: s.status }} />
+                    <DeleteRecordButton resource="staff" id={s.id} />
                   </div>
                 </td>
               </tr>

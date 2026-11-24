@@ -355,6 +355,11 @@ const routine: AppData["routine"] = [];
   }
 }
 
+const discipline: AppData["discipline"] = [
+  { id: "d-1", studentId: students[4]?.id ?? "", date: "2026-11-18", type: "দেরিতে উপস্থিতি", description: "সকালের সমাবেশের পরে বিদ্যালয়ে উপস্থিত", action: "অভিভাবককে সতর্ক করা হয়েছে" },
+  { id: "d-2", studentId: students[12]?.id ?? "", date: "2026-11-12", type: "শৃঙ্খলা ভঙ্গ", description: "ক্লাসে অনুমতি ছাড়া কথা বলা", action: "শ্রেণি শিক্ষকের সাথে আলোচনা" },
+];
+
 const activities: AppData["activities"] = [
   { id: "a-1", at: "22-11-2026 11:42", user: "Demo Admin", action: "১২২ জন শিক্ষার্থীর উপস্থিতি সংরক্ষণ করেছেন" },
   { id: "a-2", at: "22-11-2026 11:15", user: "Demo Admin", action: "অভিভাবক সভার বিজ্ঞপ্তি প্রকাশ করেছেন" },
@@ -403,6 +408,9 @@ export function makeSeedData(): AppData {
     rooms,
     allocations: makeAllocations(),
     routine,
+    lessonPlans: [],
+    hostelPayments: [],
+    discipline,
     activities,
   };
 }
