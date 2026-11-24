@@ -56,7 +56,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <button onClick={() => setOpen(true)} className="rounded-md p-2 text-gray-500 hover:bg-gray-100 lg:hidden" aria-label="মেনু খুলুন"><Menu size={19} /></button>
           <div className="hidden h-8 w-8 items-center justify-center rounded-lg bg-[#7139e7] text-white sm:flex"><span className="text-sm font-bold">{title.slice(0, 1)}</span></div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] text-gray-400">ডেমো মডেল স্কুল <span className="mx-1">/</span> প্যানেল</p>
+            <p className="text-[10px] text-gray-400">reOnEduMan <span className="mx-1">/</span> প্যানেল</p>
             <h1 className="truncate text-[16px] font-bold leading-tight text-[#252532]">{title}</h1>
           </div>
           <div className="hidden items-center gap-1 rounded-full bg-[#f3f0fc] p-1 sm:flex">
@@ -67,7 +67,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <button aria-label="বিজ্ঞপ্তি" className="relative rounded-lg p-2 text-gray-500 hover:bg-gray-100"><Bell size={18} /><span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" /></button>
         </header>
 
-        <main className="mx-auto max-w-[1680px] p-3 sm:p-5 xl:p-6">{children}</main>
+        <main className="mx-auto min-h-[calc(100vh-102px)] w-full max-w-[1680px] p-3 sm:p-5 xl:p-6">{children}</main>
+        <footer className="border-t border-[#e8e7ef] bg-white px-4 py-3 text-center text-xs text-gray-500 sm:px-6">
+          Software Developed &amp; Maintained by Habibur Rahman Riaz
+        </footer>
       </div>
     </div>
   );

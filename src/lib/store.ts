@@ -82,7 +82,11 @@ export async function ensureDatabaseReady(): Promise<void> {
       if (rows.length > 0) {
         const payload = rows[0].payload as AppData | string;
         const saved = typeof payload === "string" ? JSON.parse(payload) as Partial<AppData> : payload as Partial<AppData>;
-        globals.__eduStore = { ...makeSeedData(), ...saved, discipline: saved.discipline ?? [] };
+        const restored = { ...makeSeedData(), ...saved, discipline: saved.discipline ?? [], lessonPlans: saved.lessonPlans ?? [], hostelPayments: saved.hostelPayments ?? [] };
+        if (restored.settings.website === "bdeducationmanager.com") restored.settings.website = "https://re-on-education-manager.vercel.app";
+        if (restored.settings.email === "info@bdeducationmanager.com") restored.settings.email = "";
+        if (restored.settings.smsServer === "bdeducationmanager.com") restored.settings.smsServer = "";
+        globals.__eduStore = restored;
         globals.__eduDbStatus = {
           configured: true,
           connected: true,

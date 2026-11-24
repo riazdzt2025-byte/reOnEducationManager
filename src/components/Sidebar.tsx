@@ -123,7 +123,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-[258px] flex-col bg-[#25252f] text-slate-300 shadow-xl transition-transform duration-200 ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         <div className="flex h-[58px] items-center gap-2.5 border-b border-white/[0.07] px-4">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#16a085] text-white"><School size={19} strokeWidth={2.2} /></div>
-          <span className="text-[13px] font-semibold tracking-wide text-white">BDEducationManager</span>
+          <span className="text-[13px] font-semibold tracking-wide text-white">reOnEduMan</span>
         </div>
 
         <div className="mx-3 my-3 flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.045] px-3 py-2.5">
