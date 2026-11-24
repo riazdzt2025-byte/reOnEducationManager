@@ -408,6 +408,8 @@ export function makeSeedData(): AppData {
     rooms,
     allocations: makeAllocations(),
     routine,
+    lessonPlans: [],
+    hostelPayments: [],
     discipline,
     activities,
   };

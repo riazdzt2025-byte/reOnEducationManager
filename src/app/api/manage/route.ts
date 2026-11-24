@@ -13,6 +13,8 @@ const editable: Record<string, string[]> = {
   rooms: ["name", "type", "capacity", "rent"],
   routes: ["name", "stops", "fare", "vehicleId"],
   vehicles: ["number", "type", "driver", "driverPhone", "capacity", "monthlyCost"],
+  routine: ["classId", "section", "day", "period", "subjectId", "teacherId", "room"],
+  lessonPlans: ["teacherId", "subjectId", "classId", "date", "topic", "status", "note"],
 };
 
 function clean(resource: string, input: Record<string, unknown>) {
@@ -24,7 +26,7 @@ function clean(resource: string, input: Record<string, unknown>) {
     if (resource === "classes" && key === "sections" && typeof value === "string") value = value.split(",").map((x) => x.trim()).filter(Boolean);
     if (resource === "routes" && key === "stops" && typeof value === "string") value = value.split(",").map((x) => x.trim()).filter(Boolean);
     if (resource === "subjects" && key === "classIds" && typeof value === "string") value = value.split(",").map((x) => x.trim()).filter(Boolean);
-    if (["amount", "monthlyFee", "fullMarks", "passMarks", "salary", "marks", "capacity", "rent", "fare", "monthlyCost"].includes(key)) {
+    if (["amount", "monthlyFee", "fullMarks", "passMarks", "salary", "marks", "capacity", "rent", "fare", "monthlyCost", "day", "period"].includes(key)) {
       const numeric = Number(value);
       if (!Number.isFinite(numeric) || numeric < 0) throw new Error(`${key} একটি শূন্য বা ধনাত্মক সংখ্যা হতে হবে`);
       value = numeric;
@@ -41,7 +43,7 @@ function clean(resource: string, input: Record<string, unknown>) {
       "staff.role": ["teacher", "staff", "admin"], "staff.status": ["active", "inactive"],
       "income.method": ["cash", "bkash", "nagad", "rocket", "bank"], "expenses.method": ["cash", "bkash", "nagad", "rocket", "bank"],
       "exams.status": ["draft", "ongoing", "completed"], "questions.type": ["mcq", "short", "essay", "truefalse"],
-      "rooms.type": ["single", "double", "shared"],
+      "rooms.type": ["single", "double", "shared"], "lessonPlans.status": ["draft", "pending", "approved"],
     };
     const allowed = allowedValues[`${resource}.${key}`];
     if (allowed && !allowed.includes(String(value))) throw new Error(`${key} এর মান অনুমোদিত নয়`);
@@ -96,6 +98,19 @@ function createItem(data: AppData, resource: string, input: Record<string, unkno
     case "vehicles":
       if (!fields.number) throw new Error("গাড়ির নম্বর দিন");
       item = { id, number: fields.number, type: fields.type || "বাস", driver: fields.driver || "", driverPhone: fields.driverPhone || "", capacity: Number(fields.capacity) || 0, monthlyCost: Number(fields.monthlyCost) || 0 } as unknown as Record<string, unknown>;
+      break;
+    case "routine": {
+      const day = Number(fields.day); const period = Number(fields.period);
+      if (!fields.classId || !fields.subjectId || !fields.teacherId || !fields.section || day < 0 || day > 5 || period < 1 || period > 7) throw new Error("রুটিনের শ্রেণি, শাখা, দিন, পিরিয়ড, বিষয় ও শিক্ষক নির্বাচন করুন");
+      if (!data.classes.some((x) => x.id === fields.classId) || !data.subjects.some((x) => x.id === fields.subjectId) || !data.staff.some((x) => x.id === fields.teacherId)) throw new Error("নির্বাচিত শ্রেণি/বিষয়/শিক্ষক পাওয়া যায়নি");
+      if (data.routine.some((x) => x.classId === fields.classId && x.section === fields.section && x.day === day && x.period === period)) throw new Error("এই সময়ে শ্রেণির রুটিনে ইতোমধ্যে পিরিয়ড আছে");
+      item = { id, ...fields, day, period } as unknown as Record<string, unknown>;
+      break;
+    }
+    case "lessonPlans":
+      if (!fields.teacherId || !fields.subjectId || !fields.classId || !fields.date || !fields.topic) throw new Error("শিক্ষক, বিষয়, শ্রেণি, তারিখ ও পাঠের বিষয় দিন");
+      if (!data.staff.some((x) => x.id === fields.teacherId) || !data.subjects.some((x) => x.id === fields.subjectId) || !data.classes.some((x) => x.id === fields.classId)) throw new Error("নির্বাচিত শিক্ষক/বিষয়/শ্রেণি পাওয়া যায়নি");
+      item = { id, ...fields, status: fields.status || "draft" } as unknown as Record<string, unknown>;
       break;
     default:
       throw new Error("এই resource-এ create অনুমোদিত নয়");
@@ -173,6 +188,46 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    if (action === "transport-allocation") {
+      const studentId = String(data.studentId || "");
+      const routeId = String(data.routeId || "");
+      let fare = 0;
+      mutate((d) => {
+        const student = d.students.find((s) => s.id === studentId && s.status === "active");
+        if (!student) throw new Error("সক্রিয় শিক্ষার্থী নির্বাচন করুন");
+        if (routeId) {
+          const route = d.routes.find((r) => r.id === routeId);
+          if (!route) throw new Error("নির্বাচিত রুট পাওয়া যায়নি");
+          student.transportRouteId = route.id; student.transportFee = route.fare; fare = route.fare;
+        } else { delete student.transportRouteId; student.transportFee = 0; }
+      });
+      logActivity("Demo Admin", "শিক্ষার্থীর যাতায়াত রুট বরাদ্দ হালনাগাদ করেছেন");
+      await flushData();
+      return NextResponse.json({ ok: true, fare });
+    }
+
+    if (action === "hostel-payment") {
+      const allocationId = String(data.allocationId || "");
+      const month = String(data.month || "");
+      const amount = Number(data.amount);
+      const allowedMethods: FeePayment["method"][] = ["cash", "bkash", "nagad", "rocket", "bank"];
+      const method = allowedMethods.includes(data.method as FeePayment["method"]) ? data.method as FeePayment["method"] : "cash";
+      if (!/^\d{4}-\d{2}$/.test(month) || !Number.isFinite(amount) || amount <= 0) throw new Error("সঠিক মাস ও আদায়ের পরিমাণ দিন");
+      let receiptId = "";
+      mutate((d) => {
+        const allocation = d.allocations.find((a) => a.id === allocationId);
+        if (!allocation) throw new Error("আবাসিক বরাদ্দ পাওয়া যায়নি");
+        const received = d.hostelPayments.filter((p) => p.allocationId === allocationId && p.month === month).reduce((sum, p) => sum + p.amount, 0);
+        const due = Math.max(0, allocation.rent - received);
+        if (amount > due) throw new Error(`বকেয়ার চেয়ে বেশি আদায় করা যাবে না। বকেয়া ৳${due}`);
+        receiptId = nextId("hr");
+        d.hostelPayments.unshift({ id: receiptId, allocationId, studentId: allocation.studentId, date: new Date().toISOString().slice(0, 10), month, amount, method });
+      });
+      logActivity("Demo Admin", "হোস্টেল ভাড়া আদায় করেছেন");
+      await flushData();
+      return NextResponse.json({ ok: true, receiptId });
+    }
+
     if (action === "hostel-allocation") {
       const studentId = String(data.studentId || "");
       const roomId = String(data.roomId || "");
@@ -208,6 +263,11 @@ export async function POST(req: Request) {
       if (!item) throw new Error("রেকর্ডটি পাওয়া যায়নি");
       const patch = clean(resource, data);
       if (resource === "rooms" && typeof patch.capacity === "number" && patch.capacity < Number(item.occupied || 0)) throw new Error("বর্তমানে থাকা শিক্ষার্থীর চেয়ে কম ধারণক্ষমতা দেওয়া যাবে না");
+      if (resource === "routine") {
+        const next = { ...item, ...patch };
+        if (Number(next.day) < 0 || Number(next.day) > 5 || Number(next.period) < 1 || Number(next.period) > 7) throw new Error("দিন বা পিরিয়ডের মান বৈধ নয়");
+        if (resourceList(getData(), resource)?.some((x) => x !== item && (x as Record<string, unknown>).classId === next.classId && (x as Record<string, unknown>).section === next.section && (x as Record<string, unknown>).day === next.day && (x as Record<string, unknown>).period === next.period)) throw new Error("এই সময়ে শ্রেণির রুটিনে ইতোমধ্যে পিরিয়ড আছে");
+      }
       Object.assign(item, patch);
       logActivity("Demo Admin", `${resource} তথ্য সম্পাদনা করেছেন`);
       await flushData();
@@ -217,9 +277,9 @@ export async function POST(req: Request) {
       const id = String(body.id || "");
       const d = getData();
       const dependencies: Record<string, boolean> = {
-        classes: d.students.some((x) => x.classId === id) || d.exams.some((x) => x.classId === id) || d.routine.some((x) => x.classId === id),
-        subjects: d.marks.some((x) => x.subjectId === id) || d.questions.some((x) => x.subjectId === id) || d.routine.some((x) => x.subjectId === id),
-        staff: d.salaries.some((x) => x.staffId === id) || d.routine.some((x) => x.teacherId === id) || d.classes.some((x) => x.teacherId === id) || d.subjects.some((x) => x.teacherId === id),
+        classes: d.students.some((x) => x.classId === id) || d.exams.some((x) => x.classId === id) || d.routine.some((x) => x.classId === id) || d.lessonPlans.some((x) => x.classId === id),
+        subjects: d.marks.some((x) => x.subjectId === id) || d.questions.some((x) => x.subjectId === id) || d.routine.some((x) => x.subjectId === id) || d.lessonPlans.some((x) => x.subjectId === id),
+        staff: d.salaries.some((x) => x.staffId === id) || d.routine.some((x) => x.teacherId === id) || d.lessonPlans.some((x) => x.teacherId === id) || d.classes.some((x) => x.teacherId === id) || d.subjects.some((x) => x.teacherId === id),
         rooms: d.allocations.some((x) => x.roomId === id),
         vehicles: d.routes.some((x) => x.vehicleId === id),
         exams: d.marks.some((x) => x.examId === id),
