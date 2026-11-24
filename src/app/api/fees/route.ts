@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { logActivity, mutate, nextId } from "@/lib/store";
+import { ensureDatabaseReady, flushData, logActivity, mutate, nextId } from "@/lib/store";
 
 export async function POST(req: Request) {
   const body = (await req.json()) as {
@@ -11,6 +11,7 @@ export async function POST(req: Request) {
   if (!body?.studentId || !(body.amount > 0)) {
     return NextResponse.json({ error: "শিক্ষার্থী ও সঠিক পরিমাণ দিন" }, { status: 400 });
   }
+  await ensureDatabaseReady();
   let receiptNo = "";
   mutate((d) => {
     const seq = d.feePayments.length + 1001;
@@ -28,5 +29,6 @@ export async function POST(req: Request) {
     });
   });
   logActivity("Demo Admin", `ফি আদায় করেছেন — রসিদ ${receiptNo}`);
+  await flushData();
   return NextResponse.json({ ok: true, receiptNo });
 }
