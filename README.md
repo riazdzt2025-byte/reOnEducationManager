@@ -30,6 +30,8 @@ npm start
 Module and workflow inventory: [`docs/modules-and-workflows.md`](docs/modules-and-workflows.md)
 VS Code clone and Neon URL setup: [`docs/vscode-setup.md`](docs/vscode-setup.md)
 
-## Demo-data note
+## Neon database
 
-The current app uses deterministic seed data based on the reference screenshots. Mutations are held in a server-process in-memory store, so they survive navigation/refresh while the process is running but reset when the server restarts. A production deployment needs a persistent database, authentication/authorization, and a real SMS gateway/PDF service.
+Set `DATABASE_URL` in your local `.env.local` to enable Neon persistence. On first startup, the app creates `education_app_state` and seeds it if empty. Supported admissions, attendance, fees, notices, SMS logs/templates, and marks are saved as a JSONB app-state snapshot. Without a URL, the app runs in demo memory mode. Check the connection at `/api/health/db`.
+
+This is an initial prototype storage layer, not a normalized production schema. A production deployment still needs relational migrations, authentication/authorization, backups, concurrency controls, and a real SMS gateway/PDF service.

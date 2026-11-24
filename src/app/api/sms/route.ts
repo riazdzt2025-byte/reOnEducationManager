@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { getData, logActivity, mutate, nextId } from "@/lib/store";
+import { ensureDatabaseReady, flushData, getData, logActivity, mutate, nextId } from "@/lib/store";
 
 export async function POST(req: Request) {
+  await ensureDatabaseReady();
   const body = (await req.json()) as {
     recipients: string[];
     message: string;
@@ -28,5 +29,6 @@ export async function POST(req: Request) {
     });
   });
   logActivity("Demo Admin", `${body.recipients.length} জনকে SMS পাঠিয়েছেন`);
+  await flushData();
   return NextResponse.json({ ok: true, balance: balanceAfter });
 }

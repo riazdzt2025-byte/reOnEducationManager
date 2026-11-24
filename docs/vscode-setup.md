@@ -1,52 +1,57 @@
-# VS Code Clone ও Neon Database URL সেটআপ
+# VS Code Clone ও Neon PostgreSQL সেটআপ
 
-## ১) VS Code-এ repository clone
+## ১) Repository clone / update
 
-VS Code খুলে `Ctrl+Shift+P` (macOS: `Cmd+Shift+P`) চাপুন, **Git: Clone** নির্বাচন করুন, তারপর এই URL দিন:
+VS Code-এ `Ctrl+Shift+P` → **Git: Clone** নির্বাচন করে দিন:
 
 ```text
 https://github.com/riazdzt2025-byte/reOnEducationManager.git
 ```
 
-Clone হওয়ার পর **Open** নির্বাচন করুন।
+Project আগে clone করা থাকলে আবার clone করবেন না। project directory-তে terminal খুলে:
 
-### টার্মিনাল দিয়ে বিকল্প পদ্ধতি
-
-VS Code-এর Terminal খুলে চালান:
-
-```bash
-git clone https://github.com/riazdzt2025-byte/reOnEducationManager.git
-cd reOnEducationManager
-code .
+```powershell
+git switch main
+git pull origin main
 ```
 
-## ২) Neon URL `.env.local`-এ বসানো
+## ২) Neon connection string সেট করা
 
-Repository root-এ `.env.local` ফাইল রাখা হয়েছে। সেটি খুলে Neon Dashboard থেকে কপি করা connection string `DATABASE_URL`-এর quotes-এর মধ্যে paste করুন:
+Neon Console-এ project খুলুন → **Connect** → connection string copy করুন। Project root-এ (যেখানে `package.json` আছে) `.env.local` ফাইল তৈরি/খুলুন। `.env.example` থেকে কপি করতে PowerShell-এ:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+`.env.local`-এ quotes-এর ভেতরে আপনার Neon URL বসান:
 
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require"
 ```
 
-`.env.local` Git-এ ignore করা আছে—এতে আসল password/URL নিরাপদে local-এ থাকবে। `.env.example` শুধু template; সেখানে আসল Neon URL বসাবেন না।
+`USER`, `PASSWORD`, `HOST`, `DBNAME` উদাহরণ মাত্র—নিজের Neon-এর আসল URL দিন। `.env.local` Git-এ ignore করা; এটি GitHub-এ commit করবেন না এবং URL/password কাউকে পাঠাবেন না।
 
-অন্য কম্পিউটারে clone করার পর `.env.local` না থাকলে:
+## ৩) Install ও run
 
-```bash
-cp .env.example .env.local
-```
+VS Code terminal-এ project root-এ চালান:
 
-এরপর `.env.local`-এ connection string বসান।
-
-## ৩) প্রকল্প চালু করা
-
-```bash
+```powershell
 npm install
 npm run dev
 ```
 
-তারপর browser-এ `http://localhost:3000` খুলুন। পরিবেশ ভেরিয়েবল পরিবর্তনের পর dev server বন্ধ করে আবার `npm run dev` চালান।
+`.env.local` পরিবর্তন করলে dev server-এ `Ctrl+C` দিয়ে বন্ধ করে আবার `npm run dev` চালান। এরপর `http://localhost:3000` খুলুন।
 
-## গুরুত্বপূর্ণ
+## ৪) Connection পরীক্ষা
 
-এখনকার prototype-এ ডেটা server-process-এর in-memory store-এ রাখা হয়। `DATABASE_URL`-এর config file তৈরি হয়েছে, কিন্তু অ্যাপের CRUD/API-কে Neon/PostgreSQL-এ যুক্ত করা এখনও বাকি। শুধু URL বসালেই বর্তমান ডেটা database-এ সংরক্ষণ হবে না। Neon-এর real URL chat, screenshot বা Git-এ প্রকাশ করবেন না।
+Browser-এ খুলুন:
+
+```text
+http://localhost:3000/api/health/db
+```
+
+সংযোগ হলে JSON-এ `"configured": true`, `"connected": true`, `"mode": "neon"` পাবেন। URL না থাকলে `mode` হবে `demo`; connection ব্যর্থ হলে সাধারণ error দেখাবে। Connection string কখনো API response-এ ফেরত দেওয়া হয় না।
+
+## App data storage
+
+App startup-এ `education_app_state` নামে Neon PostgreSQL table স্বয়ংক্রিয়ভাবে তৈরি হয়। Table-এ row না থাকলে seed data একবার insert হয়; এরপর supported CRUD-গুলো JSONB state-এ save হয় এবং app restart হলেও থাকে। এটি prototype-এর single-row storage; production-এর আগে normalized tables, migrations, authentication, backups, এবং concurrent write handling যোগ করা উচিত।
