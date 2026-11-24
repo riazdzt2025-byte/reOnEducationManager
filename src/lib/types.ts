@@ -1,4 +1,4 @@
-// Shared domain types for BDEducationManager clone
+// Shared domain types for the reOnEduMan school management app
 
 export type StudentStatus = "active" | "inactive";
 
