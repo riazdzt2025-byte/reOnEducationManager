@@ -246,6 +246,15 @@ export interface RoutineSlot {
   room?: string;
 }
 
+export interface DisciplineRecord {
+  id: string;
+  studentId: string;
+  date: string;
+  type: string;
+  description: string;
+  action: string;
+}
+
 export interface ActivityLog {
   id: string;
   at: string;
@@ -292,5 +301,6 @@ export interface AppData {
   rooms: HostelRoom[];
   allocations: HostelAllocation[];
   routine: RoutineSlot[];
+  discipline: DisciplineRecord[];
   activities: ActivityLog[];
 }

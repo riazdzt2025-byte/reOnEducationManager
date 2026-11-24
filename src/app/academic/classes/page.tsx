@@ -2,6 +2,15 @@ import { getData } from "@/lib/store";
 import { toBn } from "@/lib/format";
 import Link from "next/link";
 import { Badge } from "@/components/ui";
+import ManageRecordButton, { DeleteRecordButton } from "@/components/ManageRecordButton";
+
+const classFields = [
+  { key: "name", label: "শ্রেণির নাম", required: true },
+  { key: "numericName", label: "ইংরেজি/সংক্ষিপ্ত নাম" },
+  { key: "sections", label: "শাখা (কমা দিয়ে লিখুন)", placeholder: "ক, খ" },
+  { key: "room", label: "কক্ষ" },
+  { key: "monthlyFee", label: "মাসিক ফি", type: "number" as const },
+];
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +23,7 @@ export default function ClassesPage() {
         <input className="input max-w-xs flex-1" placeholder="শ্রেণি খুঁজুন…" />
         <button className="btn-primary">🔍 খুঁজুন</button>
         <div className="flex-1" />
-        <button className="btn-primary">＋ নতুন শ্রেণি</button>
+        <ManageRecordButton resource="classes" fields={classFields} title="নতুন শ্রেণি" label="＋ নতুন শ্রেণি" />
       </div>
 
       <p className="text-sm text-gray-500">শ্রেণি সমূহ — {toBn(d.classes.length)} টি</p>
@@ -32,8 +41,8 @@ export default function ClassesPage() {
                   {c.name.slice(0, 2)}
                 </div>
                 <div className="flex gap-1">
-                  <button className="rounded p-1.5 hover:bg-gray-100" title="সম্পাদনা">✏️</button>
-                  <button className="rounded p-1.5 text-red-500 hover:bg-red-50" title="মুছুন">🗑</button>
+                  <ManageRecordButton resource="classes" id={c.id} fields={classFields} title="শ্রেণি সম্পাদনা" label="✏️" buttonClass="rounded p-1.5 hover:bg-gray-100" initial={{ name: c.name, numericName: c.numericName, sections: c.sections.join(", "), room: c.room ?? "", monthlyFee: c.monthlyFee }} />
+                  <DeleteRecordButton resource="classes" id={c.id} />
                 </div>
               </div>
               <h3 className="mt-3 font-bold text-gray-900">{c.name}</h3>
