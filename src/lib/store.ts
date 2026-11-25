@@ -16,6 +16,7 @@ type StoreGlobals = typeof globalThis & {
   __eduStore?: AppData;
   __eduDbInit?: Promise<void>;
   __eduDbWriteQueue?: Promise<void>;
+  __eduDbRevision?: number;
   __eduDbStatus?: DatabaseStatus;
   __eduSql?: ReturnType<typeof neon>;
 };
@@ -71,15 +72,19 @@ export async function ensureDatabaseReady(): Promise<void> {
         CREATE TABLE IF NOT EXISTS education_app_state (
           id SMALLINT PRIMARY KEY CHECK (id = 1),
           payload JSONB NOT NULL,
+          revision BIGINT NOT NULL DEFAULT 0,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+      await sql`ALTER TABLE education_app_state ADD COLUMN IF NOT EXISTS revision BIGINT NOT NULL DEFAULT 0`;
 
-      const rows = (await sql`SELECT payload, updated_at FROM education_app_state WHERE id = 1`) as unknown as Array<{
+      const rows = (await sql`SELECT payload, revision, updated_at FROM education_app_state WHERE id = 1`) as unknown as Array<{
         payload: AppData | string;
+        revision: number | string;
         updated_at: string | null;
       }>;
       if (rows.length > 0) {
+        globals.__eduDbRevision = Number(rows[0].revision);
         const payload = rows[0].payload as AppData | string;
         const saved = typeof payload === "string" ? JSON.parse(payload) as Partial<AppData> : payload as Partial<AppData>;
         const restored = { ...makeSeedData(), ...saved, discipline: saved.discipline ?? [], lessonPlans: saved.lessonPlans ?? [], hostelPayments: saved.hostelPayments ?? [] };
@@ -101,6 +106,7 @@ export async function ensureDatabaseReady(): Promise<void> {
           ON CONFLICT (id) DO NOTHING
         `;
         globals.__eduStore = seed;
+        globals.__eduDbRevision = 0;
         globals.__eduDbStatus = {
           configured: true,
           connected: true,
@@ -117,8 +123,9 @@ export async function ensureDatabaseReady(): Promise<void> {
         lastSavedAt: globals.__eduDbStatus?.lastSavedAt ?? null,
         error: message,
       };
-      // Keep the prototype usable, but expose fallback mode through /api/health/db.
-      getStore();
+      // A configured production database must fail closed; never serve seed/demo
+      // records when the real school database could not be read.
+      throw new Error(message, { cause: error });
     }
   })();
 
@@ -148,13 +155,20 @@ export async function flushData(): Promise<boolean> {
   const sql = getSql();
   if (!sql) return false;
   const snapshot = JSON.stringify(getStore());
+  const expectedRevision = globals.__eduDbRevision ?? 0;
   const write = (globals.__eduDbWriteQueue ?? Promise.resolve()).then(async () => {
-    await sql`
-      INSERT INTO education_app_state (id, payload, updated_at)
-      VALUES (1, ${snapshot}::jsonb, NOW())
-      ON CONFLICT (id) DO UPDATE
-      SET payload = EXCLUDED.payload, updated_at = NOW()
-    `;
+    const rows = await sql`
+      UPDATE education_app_state
+      SET payload = ${snapshot}::jsonb, revision = revision + 1, updated_at = NOW()
+      WHERE id = 1 AND revision = ${expectedRevision}
+      RETURNING revision
+    ` as unknown as { revision: number | string }[];
+    if (!rows.length) {
+      globals.__eduStore = undefined;
+      globals.__eduDbInit = undefined;
+      throw new Error("STALE_SCHOOL_DATA_REVISION");
+    }
+    globals.__eduDbRevision = Number(rows[0].revision);
   });
   globals.__eduDbWriteQueue = write.catch(() => undefined);
 
@@ -168,6 +182,9 @@ export async function flushData(): Promise<boolean> {
     };
     return true;
   } catch (error) {
+    if (error instanceof Error && error.message === "STALE_SCHOOL_DATA_REVISION") {
+      throw new Error("অন্য একটি session-এ স্কুলের তথ্য পরিবর্তিত হয়েছে। সর্বশেষ তথ্য লোড করে আবার চেষ্টা করুন।");
+    }
     const message = "Neon write failed. Check the database connection and project status.";
     globals.__eduDbStatus = {
       configured: true,

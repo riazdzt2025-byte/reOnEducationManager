@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { ensureDatabaseReady, flushData, logActivity, mutate, nextId } from "@/lib/store";
+import { getCurrentUser } from "@/lib/auth";
 
 export async function POST(req: Request) {
+  const user = await getCurrentUser();
+  if (!user || !["admin", "accounts"].includes(user.role)) return NextResponse.json({ error: "অনুমতি নেই" }, { status: user ? 403 : 401 });
   const body = (await req.json()) as {
     studentId: string;
     amount: number;
@@ -25,10 +28,10 @@ export async function POST(req: Request) {
       method: body.method || "cash",
       feeHeadId: "fh-1",
       month: body.month || new Date().toISOString().slice(0, 7),
-      receivedBy: "Demo Admin",
+      receivedBy: user.name,
     });
   });
-  logActivity("Demo Admin", `ফি আদায় করেছেন — রসিদ ${receiptNo}`);
+  logActivity(user.name, `ফি আদায় করেছেন — রসিদ ${receiptNo}`);
   await flushData();
   return NextResponse.json({ ok: true, receiptNo });
 }

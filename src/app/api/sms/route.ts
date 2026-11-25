@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { ensureDatabaseReady, flushData, getData, logActivity, mutate, nextId } from "@/lib/store";
+import { getCurrentUser } from "@/lib/auth";
 
 export async function POST(req: Request) {
+  const user = await getCurrentUser();
+  if (!user || !["admin", "office"].includes(user.role)) return NextResponse.json({ error: "অনুমতি নেই" }, { status: user ? 403 : 401 });
   await ensureDatabaseReady();
   const body = (await req.json()) as {
     recipients: string[];
@@ -28,7 +31,7 @@ export async function POST(req: Request) {
       balanceAfter,
     });
   });
-  logActivity("Demo Admin", `${body.recipients.length} জনকে SMS পাঠিয়েছেন`);
+  logActivity(user.name, `${body.recipients.length} জনকে SMS পাঠিয়েছেন`);
   await flushData();
   return NextResponse.json({ ok: true, balance: balanceAfter });
 }

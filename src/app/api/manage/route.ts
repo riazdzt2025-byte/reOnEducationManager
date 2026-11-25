@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { AppData, ClassRoom, DisciplineRecord, Exam, FeePayment, HostelRoom, Income, Question, TransportRoute, Staff, Subject, Vehicle } from "@/lib/types";
 import { ensureDatabaseReady, flushData, getData, logActivity, mutate, nextId } from "@/lib/store";
+import { getCurrentUser } from "@/lib/auth";
 
 const editable: Record<string, string[]> = {
   classes: ["name", "numericName", "sections", "teacherId", "room", "monthlyFee"],
@@ -129,14 +130,23 @@ function createItem(data: AppData, resource: string, input: Record<string, unkno
 
 export async function POST(req: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return NextResponse.json({ error: "লগইন প্রয়োজন।" }, { status: 401 });
     await ensureDatabaseReady();
     const body = await req.json() as { action: string; resource?: string; id?: string; data?: Record<string, unknown> };
     const action = body.action;
     const data = body.data ?? {};
+    if (user.role === "accounts") {
+      const financeResources = ["income", "expenses", "feeHeads"];
+      const allowed = ((action === "create" || action === "update" || action === "delete") && financeResources.includes(String(body.resource))) || action === "salary-payment" || action === "hostel-payment";
+      if (!allowed) return NextResponse.json({ error: "এই কাজটি শুধু প্রশাসক করতে পারবেন।" }, { status: 403 });
+    } else if (user.role !== "admin") {
+      return NextResponse.json({ error: "এই কাজটি শুধু প্রশাসক বা হিসাব বিভাগ করতে পারবেন।" }, { status: 403 });
+    }
 
     if (action === "settings") {
       mutate((d) => { d.settings = { ...d.settings, ...Object.fromEntries(Object.entries(data).filter(([k]) => Object.hasOwn(d.settings, k))) }; });
-      logActivity("Demo Admin", "প্রতিষ্ঠানের সেটিংস হালনাগাদ করেছেন");
+      logActivity(user.name, "প্রতিষ্ঠানের সেটিংস হালনাগাদ করেছেন");
       await flushData();
       return NextResponse.json({ ok: true });
     }
@@ -163,7 +173,7 @@ export async function POST(req: Request) {
           promoted += 1;
         });
       });
-      logActivity("Demo Admin", `${promoted} জন শিক্ষার্থীকে পদোন্নতি দিয়েছেন`);
+      logActivity(user.name, `${promoted} জন শিক্ষার্থীকে পদোন্নতি দিয়েছেন`);
       await flushData();
       return NextResponse.json({ ok: true, promoted });
     }
@@ -174,7 +184,7 @@ export async function POST(req: Request) {
       if (entry.description.length > 2000 || entry.action.length > 1000) throw new Error("বিবরণ সর্বোচ্চ দৈর্ঘ্য অতিক্রম করেছে");
       if (!getData().students.some((student) => student.id === entry.studentId)) throw new Error("নির্বাচিত শিক্ষার্থী পাওয়া যায়নি");
       mutate((d) => { d.discipline.unshift(entry); });
-      logActivity("Demo Admin", "শিক্ষার্থীর অনুশাসন রেকর্ড যোগ করেছেন");
+      logActivity(user.name, "শিক্ষার্থীর অনুশাসন রেকর্ড যোগ করেছেন");
       await flushData();
       return NextResponse.json({ ok: true, item: entry });
     }
@@ -189,7 +199,7 @@ export async function POST(req: Request) {
         if (row && !row.paid) { row.paid = true; row.paidDate = new Date().toISOString().slice(0, 10); row.method = method; found = true; }
       });
       if (!found) throw new Error("বেতনের রেকর্ড পাওয়া যায়নি");
-      logActivity("Demo Admin", "কর্মীর বেতন পরিশোধ করেছেন");
+      logActivity(user.name, "কর্মীর বেতন পরিশোধ করেছেন");
       await flushData();
       return NextResponse.json({ ok: true });
     }
@@ -207,7 +217,7 @@ export async function POST(req: Request) {
           student.transportRouteId = route.id; student.transportFee = route.fare; fare = route.fare;
         } else { delete student.transportRouteId; student.transportFee = 0; }
       });
-      logActivity("Demo Admin", "শিক্ষার্থীর যাতায়াত রুট বরাদ্দ হালনাগাদ করেছেন");
+      logActivity(user.name, "শিক্ষার্থীর যাতায়াত রুট বরাদ্দ হালনাগাদ করেছেন");
       await flushData();
       return NextResponse.json({ ok: true, fare });
     }
@@ -229,7 +239,7 @@ export async function POST(req: Request) {
         receiptId = nextId("hr");
         d.hostelPayments.unshift({ id: receiptId, allocationId, studentId: allocation.studentId, date: new Date().toISOString().slice(0, 10), month, amount, method });
       });
-      logActivity("Demo Admin", "হোস্টেল ভাড়া আদায় করেছেন");
+      logActivity(user.name, "হোস্টেল ভাড়া আদায় করেছেন");
       await flushData();
       return NextResponse.json({ ok: true, receiptId });
     }
@@ -249,7 +259,7 @@ export async function POST(req: Request) {
         room.occupied += 1;
         student.hostelFee = room.rent;
       });
-      logActivity("Demo Admin", "শিক্ষার্থীকে হোস্টেল কক্ষে বরাদ্দ করেছেন");
+      logActivity(user.name, "শিক্ষার্থীকে হোস্টেল কক্ষে বরাদ্দ করেছেন");
       await flushData();
       return NextResponse.json({ ok: true, id: allocationId });
     }
@@ -259,7 +269,7 @@ export async function POST(req: Request) {
     if (action === "create") {
       let created: unknown;
       mutate((d) => { created = createItem(d, resource, data); });
-      logActivity("Demo Admin", `${resource} তালিকায় নতুন তথ্য যোগ করেছেন`);
+      logActivity(user.name, `${resource} তালিকায় নতুন তথ্য যোগ করেছেন`);
       await flushData();
       return NextResponse.json({ ok: true, item: created });
     }
@@ -275,7 +285,7 @@ export async function POST(req: Request) {
         if (resourceList(getData(), resource)?.some((x) => x !== item && (x as Record<string, unknown>).classId === next.classId && (x as Record<string, unknown>).section === next.section && (x as Record<string, unknown>).day === next.day && (x as Record<string, unknown>).period === next.period)) throw new Error("এই সময়ে শ্রেণির রুটিনে ইতোমধ্যে পিরিয়ড আছে");
       }
       Object.assign(item, patch);
-      logActivity("Demo Admin", `${resource} তথ্য সম্পাদনা করেছেন`);
+      logActivity(user.name, `${resource} তথ্য সম্পাদনা করেছেন`);
       await flushData();
       return NextResponse.json({ ok: true, item });
     }
@@ -298,7 +308,7 @@ export async function POST(req: Request) {
         const kept = list.filter((x) => x.id !== id);
         (d as unknown as Record<string, unknown>)[resource] = kept;
       });
-      logActivity("Demo Admin", `${resource} রেকর্ড মুছে ফেলেছেন`);
+      logActivity(user.name, `${resource} রেকর্ড মুছে ফেলেছেন`);
       await flushData();
       return NextResponse.json({ ok: true });
     }

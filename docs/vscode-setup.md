@@ -27,9 +27,22 @@ Copy-Item .env.example .env.local
 
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require"
+AUTH_SECRET="একটি random secret, কমপক্ষে ৩২ অক্ষর"
+INITIAL_ADMIN_NAME="School Administrator"
+INITIAL_ADMIN_EMAIL="admin@example.com"
+INITIAL_ADMIN_PASSWORD="কমপক্ষে ১২ অক্ষরের unique password"
 ```
 
-`USER`, `PASSWORD`, `HOST`, `DBNAME` উদাহরণ মাত্র—নিজের Neon-এর আসল URL দিন। `.env.local` Git-এ ignore করা; এটি GitHub-এ commit করবেন না এবং URL/password কাউকে পাঠাবেন না।
+`USER`, `PASSWORD`, `HOST`, `DBNAME` উদাহরণ মাত্র—নিজের Neon-এর আসল URL দিন। `AUTH_SECRET`-এর জন্য `openssl rand -base64 48` চালিয়ে তৈরি random মান ব্যবহার করুন; এটি কমপক্ষে ৩২ অক্ষরের হতে হবে। `.env.local` Git-এ ignore করা; এটি GitHub-এ commit করবেন না এবং URL/secret কাউকে পাঠাবেন না।
+
+## Initial admin account কীভাবে কাজ করে
+
+- `INITIAL_ADMIN_EMAIL` হবে admin-এর login email; `INITIAL_ADMIN_NAME` শুধু display name।
+- `INITIAL_ADMIN_PASSWORD` আপনি নিজে তৈরি করবেন—কমপক্ষে ১২ এবং সর্বোচ্চ ২৫৬ অক্ষর, অন্য কোথাও ব্যবহৃত নয় এমন password দিন। এখানে বা chat-এ password পাঠাবেন না।
+- `.env.local` save করার পরে dev server বন্ধ করে আবার চালান। `/login` পেজের setup check auth tables তৈরি করে এবং user table খালি থাকলেই এই credentials দিয়ে প্রথম admin account bootstrap করে।
+- ওই email/password দিয়ে login করুন; এরপর **ব্যবহারকারী** পেজ থেকে প্রত্যেক কর্মীর আলাদা account ও role তৈরি করুন। Shared account এড়িয়ে চলুন।
+- Admin তৈরি হয়ে গেলে `INITIAL_ADMIN_PASSWORD` environment variable সরিয়ে দিন; এটি password reset variable নয়। পরে password ভুলে গেলে bootstrap variable বদলালে existing account-এর password বদলাবে না—তখন নিরাপদ admin recovery/reset procedure দরকার।
+- Vercel হলে Project → Settings → Environment Variables-এ `DATABASE_URL`, `AUTH_SECRET`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD` এবং ঐচ্ছিক `INITIAL_ADMIN_NAME` যোগ করে নতুন deployment দিন। Production, Preview ও Development environment-এ আলাদা মান দিন; real password কখনো source control-এ রাখবেন না।
 
 ## ৩) Install ও run
 
