@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import LogoutButton from "@/components/auth/LogoutButton";
+import type { PublicUser } from "@/lib/auth-token";
 import {
   ArrowUpCircle,
   BookOpen,
@@ -15,7 +17,6 @@ import {
   GraduationCap,
   Hotel,
   LayoutDashboard,
-  LogOut,
   Megaphone,
   MessageSquareText,
   School,
@@ -99,11 +100,27 @@ const NAV: NavItem[] = [
   { href: "/promotion", label: "পদোন্নতি", icon: ArrowUpCircle },
   { href: "/discipline", label: "শৃঙ্খলা ব্যবস্থাপনা", icon: ShieldAlert },
   { href: "/settings", label: "সেটিংস", icon: Settings2 },
+  { href: "/settings/users", label: "ব্যবহারকারী", icon: UsersRound },
 ];
 
-export default function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function Sidebar({ open, onClose, user }: { open: boolean; onClose: () => void; user: PublicUser | null }) {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState<string[]>([]);
+  const rolePaths: Record<Exclude<PublicUser["role"], "admin">, string[]> = {
+    office: ["/students", "/attendance", "/notices", "/documents", "/promotion", "/discipline", "/reports", "/sms"],
+    accounts: ["/accounts", "/hostel", "/reports"],
+    teacher: ["/students", "/attendance", "/exams", "/academic/routine", "/academic/lesson-plan", "/reports"],
+  };
+  const canSee = (href: string) => user?.role === "admin" || (!!user && rolePaths[user.role].some((p) => href === p || href.startsWith(`${p}/`)));
+  const visibleNav = useMemo(() => NAV.flatMap((item) => {
+    if (!user) return [];
+    if (user.role === "admin") return [item];
+    if (item.children) {
+      const children = item.children.filter((child) => canSee(child.href.split("?")[0]));
+      return children.length ? [{ ...item, children }] : [];
+    }
+    return canSee(item.href) ? [item] : [];
+  }), [user]);
 
   useEffect(() => {
     const active = NAV.find((n) => n.children?.some((c) => c.href.split("?")[0] === pathname));
@@ -135,7 +152,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
         </div>
 
         <nav className="scroll-thin flex-1 overflow-y-auto px-2.5 pb-4">
-          {NAV.map((item) => {
+          {visibleNav.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href) || !!item.children?.some((c) => isActive(c.href));
             const isOpen = expanded.includes(item.href);
@@ -167,8 +184,8 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
           <Link href="/settings" className="mb-2 flex items-center gap-2 px-2 text-[11px] text-slate-400 hover:text-white"><Settings2 size={14} /> সেটিংস</Link>
           <div className="flex items-center gap-2.5 rounded-lg bg-white/[0.05] p-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#7441de] text-[11px] font-bold text-white">DA</div>
-            <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-white">Demo Admin</p><p className="text-[10px] text-slate-400">Super Admin</p></div>
-            <button aria-label="লগআউট" className="p-1 text-slate-400 hover:text-white"><LogOut size={15} /></button>
+            <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-white">{user?.name ?? ""}</p><p className="text-[10px] text-slate-400">{{ admin: "Administrator", office: "Office", accounts: "Accounts", teacher: "Teacher" }[user?.role ?? "teacher"]}</p></div>
+            <LogoutButton />
           </div>
         </div>
       </aside>

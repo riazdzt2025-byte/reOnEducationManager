@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { ensureDatabaseReady, flushData, logActivity, mutate, nextId } from "@/lib/store";
 import type { AttendanceStatus } from "@/lib/types";
+import { getCurrentUser } from "@/lib/auth";
 
 export async function POST(req: Request) {
+  const user = await getCurrentUser();
+  if (!user || !["admin", "office", "teacher"].includes(user.role)) return NextResponse.json({ error: "অনুমতি নেই" }, { status: user ? 403 : 401 });
   const body = (await req.json()) as {
     date: string;
     classId: string;
@@ -35,7 +38,7 @@ export async function POST(req: Request) {
   });
 
   const total = Object.keys(body.records).length;
-  logActivity("Demo Admin", `${toBnSafe(total)} জন শিক্ষার্থীর উপস্থিতি সংরক্ষণ করেছেন`);
+  logActivity(user.name, `${toBnSafe(total)} জন শিক্ষার্থীর উপস্থিতি সংরক্ষণ করেছেন`);
   await flushData();
 
   return NextResponse.json({ ok: true });

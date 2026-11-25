@@ -3,8 +3,10 @@
 import { ensureDatabaseReady, flushData, logActivity, mutate, nextId } from "@/lib/store";
 import type { Student } from "@/lib/types";
 import { revalidatePath } from "next/cache";
+import { requireUserRole } from "@/lib/auth";
 
 export async function createStudent(input: Partial<Student>) {
+  const user = await requireUserRole(["admin", "office"]);
   await ensureDatabaseReady();
   if (!input.name || !input.classId) throw new Error("নাম ও শ্রেণি আবশ্যক");
 
@@ -44,7 +46,7 @@ export async function createStudent(input: Partial<Student>) {
     };
     d.students.unshift(student);
   });
-  logActivity("Demo Admin", `নতুন শিক্ষার্থী ${input.name} ভর্তি করেছেন`);
+  logActivity(user.name, `নতুন শিক্ষার্থী ${input.name} ভর্তি করেছেন`);
   await flushData();
   revalidatePath("/");
   revalidatePath("/students");
@@ -52,24 +54,26 @@ export async function createStudent(input: Partial<Student>) {
 }
 
 export async function updateStudent(id: string, patch: Partial<Student>) {
+  const user = await requireUserRole(["admin", "office"]);
   await ensureDatabaseReady();
   mutate((d) => {
     const i = d.students.findIndex((s) => s.id === id);
     if (i >= 0) d.students[i] = { ...d.students[i], ...patch };
   });
-  logActivity("Demo Admin", `শিক্ষার্থীর তথ্য হালনাগাদ করেছেন (#${id})`);
+  logActivity(user.name, `শিক্ষার্থীর তথ্য হালনাগাদ করেছেন (#${id})`);
   await flushData();
   revalidatePath("/students");
 }
 
 export async function setStudentStatus(id: string, status: "active" | "inactive") {
+  const user = await requireUserRole(["admin", "office"]);
   await ensureDatabaseReady();
   mutate((d) => {
     const s = d.students.find((x) => x.id === id);
     if (s) s.status = status;
   });
   logActivity(
-    "Demo Admin",
+    user.name,
     `শিক্ষার্থী #${id} কে ${status === "active" ? "সক্রিয়" : "নিষ্ক্রিয়"} করেছেন`
   );
   await flushData();
@@ -77,11 +81,12 @@ export async function setStudentStatus(id: string, status: "active" | "inactive"
 }
 
 export async function deleteStudent(id: string) {
+  const user = await requireUserRole(["admin"]);
   await ensureDatabaseReady();
   mutate((d) => {
     d.students = d.students.filter((s) => s.id !== id);
   });
-  logActivity("Demo Admin", `শিক্ষার্থী #${id} মুছে ফেলেছেন`);
+  logActivity(user.name, `শিক্ষার্থী #${id} মুছে ফেলেছেন`);
   await flushData();
   revalidatePath("/students");
 }

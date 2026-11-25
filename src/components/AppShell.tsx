@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Bell, ChevronDown, GraduationCap, Menu } from "lucide-react";
 import Sidebar from "./Sidebar";
+import LogoutButton from "@/components/auth/LogoutButton";
+import type { PublicUser } from "@/lib/auth-token";
 
 const TITLES: { match: RegExp; title: string }[] = [
   { match: /^\/$/, title: "ড্যাশবোর্ড" },
@@ -30,19 +32,21 @@ const TITLES: { match: RegExp; title: string }[] = [
   { match: /^\/documents/, title: "ডকুমেন্ট" },
   { match: /^\/promotion/, title: "পদোন্নতি" },
   { match: /^\/discipline/, title: "শৃঙ্খলা ব্যবস্থাপনা" },
+  { match: /^\/settings\/users/, title: "ব্যবহারকারী" },
   { match: /^\/settings/, title: "সেটিংস" },
   { match: /^\/reports/, title: "রিপোর্ট ও PDF" },
 ];
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default function AppShell({ children, user }: { children: React.ReactNode; user: PublicUser | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<"bn" | "en">("bn");
   const title = TITLES.find((t) => t.match.test(pathname))?.title ?? "ড্যাশবোর্ড";
+  if (pathname === "/login" || pathname === "/unauthorized") return <>{children}</>;
 
   return (
     <div className="min-h-screen bg-[#f4f4fa]">
-      <Sidebar open={open} onClose={() => setOpen(false)} />
+      <Sidebar open={open} onClose={() => setOpen(false)} user={user} />
       <div className="min-h-screen lg:ml-[258px]">
         <div className="flex min-h-9 items-center justify-between gap-4 bg-[#12613c] px-4 py-1.5 text-[11px] text-white sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
@@ -63,13 +67,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <button onClick={() => setLang("bn")} className={`rounded-full px-3 py-1 text-[11px] font-semibold ${lang === "bn" ? "bg-[#7139e7] text-white shadow-sm" : "text-gray-500"}`}>বাংলা</button>
             <button onClick={() => setLang("en")} className={`rounded-full px-3 py-1 text-[11px] font-semibold ${lang === "en" ? "bg-[#7139e7] text-white shadow-sm" : "text-gray-500"}`}>English</button>
           </div>
-          <button className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50"><span className="hidden sm:inline">Demo Admin</span><ChevronDown size={14} /></button>
+          <div className="flex items-center gap-1"><button className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50"><span className="hidden sm:inline">{user?.name ?? "User"}</span><ChevronDown size={14} /></button><LogoutButton /></div>
           <button aria-label="বিজ্ঞপ্তি" className="relative rounded-lg p-2 text-gray-500 hover:bg-gray-100"><Bell size={18} /><span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" /></button>
         </header>
 
         <main className="mx-auto min-h-[calc(100vh-102px)] w-full max-w-[1680px] p-3 sm:p-5 xl:p-6">{children}</main>
         <footer className="border-t border-[#e8e7ef] bg-white px-4 py-3 text-center text-xs text-gray-500 sm:px-6">
-          Software Developed &amp; Maintained by Habibur Rahman Riaz
+          Software Developed &amp; Maintained by Habibur Rahman Riaz · Asst. IT Officer, PKFSC
         </footer>
       </div>
     </div>
