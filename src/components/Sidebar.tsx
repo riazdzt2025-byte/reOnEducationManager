@@ -21,6 +21,7 @@ import {
   MessageSquareText,
   School,
   Settings2,
+  ShieldCheck,
   ShieldAlert,
   UsersRound,
   WalletCards,
@@ -36,6 +37,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { href: "/", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
+  { href: "/admin", label: "Admin panel", icon: ShieldCheck },
   { href: "/reports", label: "রিপোর্ট ও PDF", icon: FileText },
   {
     href: "/students", label: "শিক্ষার্থী ব্যবস্থাপনা", icon: GraduationCap,
