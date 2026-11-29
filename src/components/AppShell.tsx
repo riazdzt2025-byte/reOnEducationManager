@@ -10,6 +10,7 @@ import type { PublicUser } from "@/lib/auth-token";
 
 const TITLES: { match: RegExp; title: string }[] = [
   { match: /^\/$/, title: "ড্যাশবোর্ড" },
+  { match: /^\/admin/, title: "Admin panel" },
   { match: /^\/students\/admission/, title: "ভর্তি" },
   { match: /^\/students/, title: "শিক্ষার্থী ব্যবস্থাপনা" },
   { match: /^\/exams\/questions/, title: "প্রশ্ন ব্যাংক" },

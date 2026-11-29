@@ -12,7 +12,7 @@ A Bangla-first school management app built with Next.js and Neon PostgreSQL. It 
 3. Set `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL` and a unique `INITIAL_ADMIN_PASSWORD` (12–256 characters). The first admin is bootstrapped when the auth tables are first initialized and there are no users. Remove the bootstrap password from deployment environment after setup.
 4. Run `npm install`, then `npm run dev` and visit `/login`.
 
-Production build: `npm run build`; start with `npm start`. Do not commit `.env.local` or share initial credentials. Add further staff accounts from **ব্যবহারকারী** while signed in as an admin. Roles: `admin`, `office`, `accounts`, and `teacher`; permissions are checked in middleware and again in sensitive server actions/API mutations. Sessions are HTTP-only, database-backed, expire after one hour, and are invalidated on logout or when an account is disabled.
+Production build: `npm run build`; start with `npm start`. Do not commit `.env.local` or share initial credentials. Add further staff accounts from **ব্যবহারকারী** while signed in as an admin. The admin role also has a custom control center at `/admin`; it links to the existing management modules and is not Django's built-in admin framework. Roles: `admin`, `office`, `accounts`, and `teacher`; permissions are checked in middleware and again in sensitive server actions/API mutations. Sessions are HTTP-only, database-backed, expire after one hour, and are invalidated on logout or when an account is disabled.
 
 ## Database / prototype boundary
 
